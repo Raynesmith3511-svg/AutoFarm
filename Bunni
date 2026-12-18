@@ -1,0 +1,971 @@
+-- ==== payload 1/2 · ZeroPoint KeySystem with Bunni's Cottage UI (key flow kept) ====
+do
+local function CopyUnexpectedError(Error)
+    local Raw = tostring(Error)
+    if type(setclipboard) == "function" then
+        pcall(setclipboard, Raw)
+    end
+    warn("[Zero Point Key System] " .. Raw)
+    return Raw
+end
+
+xpcall(function()
+repeat task.wait() until game:IsLoaded()
+getgenv().ScriptBloxReporter = "proj_761cfae4482a"
+
+local KeySystem = {
+    Services = {
+        Players = game:GetService("Players"),
+        CoreGui = game:GetService("CoreGui"),
+        TweenService = game:GetService("TweenService"),
+        UserInputService = game:GetService("UserInputService"),
+        RunService = game:GetService("RunService"),
+        Workspace = game:GetService("Workspace"),
+    },
+    Config = {
+        Name = "BunniCottageUI",
+        KeylessRetryDelay = 3,
+        Folder = "ZeroPoint",
+        KeyFile = "ZeroPoint/FlowAuthKey.txt",
+        Loader = "https://flowauth.net/v1/loaders/d898da8eb28122b7dfaf89b20f926d54.lua",
+        LinkvertiseLink = "https://flowauth.net/reward/d898da8eb28122b7dfaf89b20f926d54",
+        WorkInkLink = "https://flowauth.net/reward/d898da8eb28122b7dfaf89b20f926d54",
+        LootLabsLink = "https://flowauth.net/reward/d898da8eb28122b7dfaf89b20f926d54",
+        Games = {
+            [66654135] = { FFA = false },
+            [10539411000] = { FFA = false },
+            [10563114921] = { FFA = false },
+            [7326934954] = { FFA = false },
+            [383310974] = { FFA = true },
+            [10035204815] = { FFA = true },
+            [994732206] = { FFA = true },
+            [10766972131] = { FFA = true },
+            [88070565] = { FFA = true },
+            [372226183] = { FFA = true },
+        },
+    },
+    State = {
+        Busy = false,
+        SavedKey = nil,
+        SavedKeyMessage = nil,
+        LastErrorDetails = nil,
+        LastErrorStage = nil,
+        activeTabName = "Key",
+        sakuraEnabled = true,
+        sakuraConn = nil,
+        sakuraPetals = {},
+        minimized = false,
+    },
+    UI = {},
+    Functions = {},
+}
+
+KeySystem.Services.Player = KeySystem.Services.Players.LocalPlayer
+
+local ThemePresets = {
+    Cottage = {
+        Background = Color3.fromRGB(255, 232, 230),
+        Panel      = Color3.fromRGB(255, 244, 239),
+        Pink       = Color3.fromRGB(246, 179, 192),
+        LightPink  = Color3.fromRGB(255, 214, 220),
+        DarkPink   = Color3.fromRGB(205, 125, 139),
+        Brown      = Color3.fromRGB(119, 77, 69),
+        Cream      = Color3.fromRGB(255, 238, 210),
+        Yellow     = Color3.fromRGB(255, 213, 143),
+        White      = Color3.fromRGB(255, 250, 247),
+    },
+    Twilight = {
+        Background = Color3.fromRGB(46, 31, 74),
+        Panel      = Color3.fromRGB(61, 41, 98),
+        Pink       = Color3.fromRGB(188, 152, 248),
+        LightPink  = Color3.fromRGB(84, 58, 132),
+        DarkPink   = Color3.fromRGB(224, 194, 255),
+        Brown      = Color3.fromRGB(246, 238, 255),
+        Cream      = Color3.fromRGB(98, 69, 152),
+        Yellow     = Color3.fromRGB(244, 186, 224),
+        White      = Color3.fromRGB(36, 24, 58),
+    },
+    Autumn = {
+        Background = Color3.fromRGB(56, 36, 20),
+        Panel      = Color3.fromRGB(72, 47, 27),
+        Pink       = Color3.fromRGB(224, 134, 62),
+        LightPink  = Color3.fromRGB(94, 62, 36),
+        DarkPink   = Color3.fromRGB(242, 178, 92),
+        Brown      = Color3.fromRGB(250, 236, 214),
+        Cream      = Color3.fromRGB(112, 76, 44),
+        Yellow     = Color3.fromRGB(246, 196, 94),
+        White      = Color3.fromRGB(44, 28, 15),
+    },
+    MintLilac = {
+        Background = Color3.fromRGB(232, 248, 242),
+        Panel      = Color3.fromRGB(246, 243, 255),
+        Pink       = Color3.fromRGB(172, 226, 206),
+        LightPink  = Color3.fromRGB(222, 212, 252),
+        DarkPink   = Color3.fromRGB(122, 104, 176),
+        Brown      = Color3.fromRGB(64, 58, 86),
+        Cream      = Color3.fromRGB(255, 244, 214),
+        Yellow     = Color3.fromRGB(184, 236, 216),
+        White      = Color3.fromRGB(252, 254, 255),
+    },
+    MoonlitBlue = {
+        Background = Color3.fromRGB(22, 34, 54),
+        Panel      = Color3.fromRGB(30, 46, 72),
+        Pink       = Color3.fromRGB(138, 188, 242),
+        LightPink  = Color3.fromRGB(42, 64, 98),
+        DarkPink   = Color3.fromRGB(186, 218, 252),
+        Brown      = Color3.fromRGB(236, 245, 255),
+        Cream      = Color3.fromRGB(54, 80, 120),
+        Yellow     = Color3.fromRGB(156, 214, 245),
+        White      = Color3.fromRGB(18, 28, 44),
+    },
+}
+
+local Theme = {}
+for k, v in pairs(ThemePresets.Cottage) do Theme[k] = v end
+
+local ASSET_IDS = {
+    BuildTab  = "rbxassetid://138322191395571",
+    ThemesTab = "rbxassetid://79659237261708",
+}
+
+local function Create(class, props, parent)
+    local obj = Instance.new(class)
+    for k, v in pairs(props) do obj[k] = v end
+    obj.Parent = parent
+    return obj
+end
+
+local function Corner(parent, radius)
+    return Create("UICorner", { CornerRadius = UDim.new(0, radius) }, parent)
+end
+
+local function Stroke(parent, color, thickness)
+    return Create("UIStroke", {
+        Color = color,
+        Thickness = thickness or 2,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+    }, parent)
+end
+
+local function Pad(parent, t, b, l, r)
+    return Create("UIPadding", {
+        PaddingTop = UDim.new(0, t or 8),
+        PaddingBottom = UDim.new(0, b or 8),
+        PaddingLeft = UDim.new(0, l or 10),
+        PaddingRight = UDim.new(0, r or 10),
+    }, parent)
+end
+
+local function Tween(obj, props, duration)
+    KeySystem.Services.TweenService:Create(
+        obj,
+        TweenInfo.new(duration or 0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+        props
+    ):Play()
+end
+
+function KeySystem.Functions.GetGuiParent()
+    if type(gethui) == "function" then
+        local ok, res = pcall(gethui)
+        if ok and typeof(res) == "Instance" then return res end
+    end
+    return KeySystem.Services.CoreGui
+end
+
+function KeySystem.Functions.GetGameData()
+    return KeySystem.Config.Games[game.GameId] or KeySystem.Config.Games[game.PlaceId]
+end
+
+function KeySystem.Functions.IsFreeScript()
+    local d = KeySystem.Functions.GetGameData()
+    return d ~= nil and d.FFA == true
+end
+
+function KeySystem.Functions.CleanKey(Key)
+    if type(Key) ~= "string" then return "" end
+    return (Key:match("^%s*(.-)%s*$"))
+end
+
+function KeySystem.Functions.Destroy()
+    if KeySystem.State.sakuraConn then
+        pcall(function() KeySystem.State.sakuraConn:Disconnect() end)
+        KeySystem.State.sakuraConn = nil
+    end
+    for _, p in ipairs(KeySystem.State.sakuraPetals) do
+        if p.Label and p.Label.Parent then p.Label:Destroy() end
+    end
+    table.clear(KeySystem.State.sakuraPetals)
+    if KeySystem.UI.ScreenGui then
+        KeySystem.UI.ScreenGui:Destroy()
+        KeySystem.UI.ScreenGui = nil
+    end
+end
+
+function KeySystem.Functions.SaveKey(Key)
+    if type(writefile) ~= "function" then return false end
+    if type(makefolder) == "function" then
+        if type(isfolder) == "function" then
+            local ok, exists = pcall(isfolder, KeySystem.Config.Folder)
+            if not ok or not exists then pcall(makefolder, KeySystem.Config.Folder) end
+        else
+            pcall(makefolder, KeySystem.Config.Folder)
+        end
+    end
+    return (pcall(writefile, KeySystem.Config.KeyFile, Key))
+end
+
+function KeySystem.Functions.ReadKey()
+    if type(readfile) ~= "function" then return nil end
+    if type(isfile) == "function" then
+        local ok, exists = pcall(isfile, KeySystem.Config.KeyFile)
+        if not ok or not exists then return nil end
+    end
+    local ok, res = pcall(readfile, KeySystem.Config.KeyFile)
+    if not ok or type(res) ~= "string" then return nil end
+    local cleaned = KeySystem.Functions.CleanKey(res)
+    return cleaned ~= "" and cleaned or nil
+end
+
+function KeySystem.Functions.CopyLink(Link, Button)
+    if type(setclipboard) ~= "function" then
+        KeySystem.Functions.SetStatus("Clipboard is not supported.", true)
+        return
+    end
+    if not Link or Link == "" then
+        KeySystem.Functions.SetStatus("Link is not configured.", true)
+        return
+    end
+    local orig = Button.Text
+    setclipboard(Link)
+    Button.Text = "Link Copied"
+    task.delay(1.5, KeySystem.Functions.Guard(function()
+        if Button and Button.Parent then Button.Text = orig end
+    end))
+end
+
+function KeySystem.Functions.SetStatus(Message, IsError)
+    if KeySystem.UI.ScreenGui and KeySystem.UI.Status then
+        KeySystem.UI.Status.Text = tostring(Message or "")
+        KeySystem.UI.Status.TextColor3 = IsError and Color3.fromRGB(215, 75, 105) or Theme.DarkPink
+    end
+    if KeySystem.UI.CopyError then
+        KeySystem.UI.CopyError.Visible = IsError == true and type(KeySystem.State.LastErrorDetails) == "string"
+    end
+end
+
+function KeySystem.Functions.RedactError(Message, Credential)
+    Message = tostring(Message or "No error details were returned.")
+    for _, Key in next, { Credential, KeySystem.State.SavedKey } do
+        if type(Key) == "string" and Key ~= "" then
+            Message = Message:gsub(Key:gsub("(%W)", "%%%1"), "[key redacted]")
+        end
+    end
+    return Message
+end
+
+function KeySystem.Functions.GetErrorMessage(Error, Stage)
+    local Message = tostring(Error or "No details")
+    local Lower = Message:lower()
+    local Errors = {
+        { "invalid_key", "Invalid key or wrong FlowAuth project." },
+        { "key_revoked", "This key has been revoked." },
+        { "key_paused", "This key is paused." },
+        { "key_expired", "This key has expired. Get a new key." },
+        { "hwid_mismatch", "This key belongs to another device. Request an HWID reset." },
+        { "blacklisted", "Access is blocked. Contact support." },
+        { "premium_required", "This script requires a FlowAuth project key." },
+        { "key_required", "Enter a FlowAuth project key." },
+        { "no_script_for_game", "No published FlowAuth script matches this game." },
+        { "instance_limit_reached", "This key has reached its active execution limit." },
+        { "incompatible_executor", "FlowAuth rejected the executor's capabilities." },
+        { "payload_too_large", "The protected script is too large. Contact support." },
+        { "nonce_reused", "The loader session expired. Try again." },
+        { "challenge_rejected", "The loader session was rejected. Try again." },
+    }
+    for _, Entry in next, Errors do
+        if Lower:find(Entry[1], 1, true) then return Entry[2] end
+    end
+    local firstLine = (Message:match("[^\r\n]+") or "No error details were returned"):gsub("^%s+", ""):gsub("%s+$", "")
+    if #firstLine > 145 then firstLine = firstLine:sub(1, 142) .. "..." end
+    return tostring(Stage or "Loader") .. " failed: " .. firstLine
+end
+
+function KeySystem.Functions.ReportError(Error, Stage, Credential)
+    local Raw = tostring(Error)
+    KeySystem.State.LastErrorDetails = Raw
+    KeySystem.State.LastErrorStage = Stage
+    if type(setclipboard) == "function" then pcall(setclipboard, Raw) end
+    warn("[Zero Point Key System] " .. tostring(Stage or "Runtime") .. " failed: " .. KeySystem.Functions.RedactError(Raw, Credential))
+    return Raw
+end
+
+function KeySystem.Functions.Guard(Callback)
+    return function(...)
+        local ok, res = xpcall(Callback, function(err)
+            return KeySystem.Functions.ReportError(err, "Callback")
+        end, ...)
+        if ok then return res end
+        KeySystem.State.Busy = false
+        if KeySystem.UI.ScreenGui and KeySystem.UI.ScreenGui.Parent then
+            KeySystem.UI.ScreenGui.Enabled = true
+            KeySystem.Functions.SetStatus(KeySystem.Functions.GetErrorMessage(res, "Callback"), true)
+        end
+    end
+end
+
+function KeySystem.Functions.CopyErrorDetails()
+    local details = KeySystem.State.LastErrorDetails
+    if type(details) ~= "string" or details == "" then return end
+    if type(setclipboard) ~= "function" then
+        KeySystem.Functions.SetStatus("Clipboard is unsupported. See executor console.", true)
+        return
+    end
+    if pcall(setclipboard, details) then
+        KeySystem.Functions.SetStatus("Error details copied. Paste to inspect the failure.", true)
+    else
+        KeySystem.Functions.SetStatus("Could not copy details. See executor console.", true)
+    end
+end
+
+function KeySystem.Functions.LoadGameScript(Key)
+    local GameData = KeySystem.Functions.GetGameData()
+    if not GameData then
+        return false, KeySystem.Functions.ReportError("This game is not supported.", "Validation")
+    end
+    Key = KeySystem.Functions.CleanKey(Key)
+    if Key == "" and not GameData.FFA then
+        return false, KeySystem.Functions.ReportError("Enter a FlowAuth project key.", "Validation")
+    end
+
+    local Credential = Key ~= "" and Key or nil
+    local Env = type(getgenv) == "function" and getgenv() or _G
+    local Stage = "Download"
+    KeySystem.State.LastErrorDetails = nil
+    KeySystem.State.LastErrorStage = nil
+
+    local ok, loaderRes, loaderMsg = pcall(function()
+        Stage = "Download"
+        local src = game:HttpGet(GameData.Loader or KeySystem.Config.Loader)
+        if type(src) ~= "string" or src == "" then error("Empty FlowAuth loader response.", 0) end
+        Stage = "Compile"
+        local fn, compileErr = loadstring(src)
+        if type(fn) ~= "function" then error(compileErr or "Invalid FlowAuth loader response.", 0) end
+        Stage = "Execute"
+        script_key = Credential
+        Env.script_key = Credential
+        _G.script_key = Credential
+        return fn(Credential)
+    end)
+
+    if Credential ~= nil then
+        if script_key == Credential then script_key = nil end
+        if Env.script_key == Credential then Env.script_key = nil end
+        if _G.script_key == Credential then _G.script_key = nil end
+    end
+
+    local details
+    if not ok then
+        details = loaderRes
+    elseif loaderRes == false then
+        details = loaderMsg or "The FlowAuth loader returned false without providing a reason."
+    elseif type(loaderRes) == "table" and (loaderRes.success == false or loaderRes.ok == false) then
+        details = loaderRes.error or loaderRes.message or "The FlowAuth loader reported a failure."
+    end
+
+    if details ~= nil then
+        local raw = KeySystem.Functions.ReportError(details, Stage, Credential)
+        return false, KeySystem.Functions.GetErrorMessage(KeySystem.Functions.RedactError(raw, Credential), Stage)
+    end
+    return true
+end
+
+function KeySystem.Functions.Launch(Key)
+    if KeySystem.State.Busy then return end
+    Key = KeySystem.Functions.CleanKey(Key)
+    if Key == "" and not KeySystem.Functions.IsFreeScript() then
+        KeySystem.Functions.ReportError("Please enter a FlowAuth key.", "Validation")
+        KeySystem.Functions.SetStatus("Please enter a FlowAuth key.", true)
+        return
+    end
+    KeySystem.State.Busy = true
+    local gui = KeySystem.UI.ScreenGui
+    if gui then gui.Enabled = false end
+    local ok, msg = KeySystem.Functions.LoadGameScript(Key)
+    KeySystem.State.Busy = false
+    if not ok then
+        if gui and gui.Parent then gui.Enabled = true end
+        KeySystem.Functions.SetStatus(msg, true)
+        return
+    end
+    if Key ~= "" then KeySystem.Functions.SaveKey(Key) end
+    KeySystem.Functions.Destroy()
+end
+
+function KeySystem.Functions.SubmitKey()
+    if KeySystem.State.Busy or not KeySystem.UI.ScreenGui then return end
+    local key = KeySystem.Functions.CleanKey(KeySystem.UI.KeyBox.Text)
+    KeySystem.UI.KeyBox.Text = key
+    KeySystem.Functions.Launch(key)
+end
+
+function KeySystem.Functions.MakeDraggable(obj, handle)
+    local uis = KeySystem.Services.UserInputService
+    local dragging, dragInput, dragStart, startPos = false
+    local function update(input)
+        local delta = input.Position - dragStart
+        obj.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+    handle.Active = true
+    handle.InputBegan:Connect(KeySystem.Functions.Guard(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true; dragStart = input.Position; startPos = obj.Position
+            input.Changed:Connect(KeySystem.Functions.Guard(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end))
+        end
+    end))
+    handle.InputChanged:Connect(KeySystem.Functions.Guard(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
+    end))
+    uis.InputChanged:Connect(KeySystem.Functions.Guard(function(input)
+        if dragging and input == dragInput then update(input) end
+    end))
+end
+
+function KeySystem.Functions.CreateGui()
+    local parent = KeySystem.Functions.GetGuiParent()
+    local old = parent:FindFirstChild(KeySystem.Config.Name)
+    if old then old:Destroy() end
+
+    local WIN_W, WIN_H, TOP_H = 760, 510, 74
+    local strokes, labels, linkButtons = {}, {}, {}
+
+    local gui = Create("ScreenGui", {
+        Name = KeySystem.Config.Name,
+        ResetOnSpawn = false,
+        IgnoreGuiInset = true,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    }, parent)
+    KeySystem.UI.ScreenGui = gui
+
+    local root = Create("Frame", {
+        Name = "WindowRoot",
+        Size = UDim2.fromOffset(WIN_W, WIN_H),
+        Position = UDim2.fromScale(0.5, 0.5),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+    }, gui)
+
+    local main = Create("Frame", {
+        Name = "Main",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Theme.Background,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        ZIndex = 1,
+    }, root)
+    Corner(main, 26)
+    table.insert(strokes, Stroke(main, Theme.DarkPink, 3.5))
+
+    local scale = Create("UIScale", { Scale = 1 }, root)
+    local function updateScale()
+        local cam = KeySystem.Services.Workspace.CurrentCamera
+        if cam then
+            local vp = cam.ViewportSize
+            scale.Scale = math.clamp(math.min((vp.X - 32) / WIN_W, (vp.Y - 32) / WIN_H, 1), 0.55, 1)
+        end
+    end
+    updateScale()
+    if KeySystem.Services.Workspace.CurrentCamera then
+        KeySystem.Services.Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+    end
+
+    -- Sakura petals overlay
+    local sakuraOverlay = Create("Frame", {
+        Name = "SakuraOverlay",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        ClipsDescendants = true,
+        Active = false,
+        ZIndex = 45,
+    }, main)
+
+    local function rebuildSakura()
+        if KeySystem.State.sakuraConn then
+            pcall(function() KeySystem.State.sakuraConn:Disconnect() end)
+            KeySystem.State.sakuraConn = nil
+        end
+        for _, item in ipairs(KeySystem.State.sakuraPetals) do
+            if item.Label and item.Label.Parent then item.Label:Destroy() end
+        end
+        table.clear(KeySystem.State.sakuraPetals)
+        sakuraOverlay.Visible = KeySystem.State.sakuraEnabled and not KeySystem.State.minimized
+        if not KeySystem.State.sakuraEnabled then return end
+
+        for _ = 1, 14 do
+            local lbl = Create("TextLabel", {
+                Size = UDim2.fromOffset(24, 24),
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.fromScale(math.random(), math.random()),
+                BackgroundTransparency = 1,
+                Text = "🌸",
+                TextSize = math.random(15, 21),
+                TextTransparency = 0.25 + math.random() * 0.25,
+                Active = false,
+                ZIndex = 46,
+            }, sakuraOverlay)
+            table.insert(KeySystem.State.sakuraPetals, {
+                Label = lbl,
+                X = math.random(),
+                Y = math.random() * 1.1 - 0.1,
+                Speed = 0.055 + math.random() * 0.065,
+                SwayAmp = 0.015 + math.random() * 0.02,
+                SwayFreq = 1.1 + math.random() * 1.2,
+                Phase = math.random() * math.pi * 2,
+                RotSpeed = (math.random() > 0.5 and 1 or -1) * (35 + math.random() * 65),
+            })
+        end
+
+        local elapsed = 0
+        KeySystem.State.sakuraConn = KeySystem.Services.RunService.RenderStepped:Connect(function(dt)
+            if not KeySystem.State.sakuraEnabled or not main.Parent then return end
+            elapsed += dt
+            for _, p in ipairs(KeySystem.State.sakuraPetals) do
+                p.Y += p.Speed * dt
+                p.X += math.cos(elapsed * p.SwayFreq + p.Phase) * p.SwayAmp * dt
+                if p.Y > 1.08 then p.Y = -0.08; p.X = math.random() end
+                p.Label.Position = UDim2.fromScale(p.X + math.sin(elapsed * p.SwayFreq + p.Phase) * 0.012, p.Y)
+                p.Label.Rotation = (elapsed * p.RotSpeed + math.deg(p.Phase)) % 360
+            end
+        end)
+    end
+
+    -- Header
+    local header = Create("Frame", {
+        Name = "Header",
+        Size = UDim2.new(1, -20, 0, TOP_H),
+        Position = UDim2.fromOffset(10, 10),
+        BackgroundColor3 = Theme.LightPink,
+        BorderSizePixel = 0,
+        ZIndex = 4,
+    }, main)
+    Corner(header, 20)
+    table.insert(strokes, Stroke(header, Theme.DarkPink, 2.5))
+    KeySystem.Functions.MakeDraggable(root, header)
+
+    local titleLbl = Create("TextLabel", {
+        Size = UDim2.new(1, -120, 0, 32),
+        Position = UDim2.fromOffset(16, 8),
+        BackgroundTransparency = 1,
+        Text = "Bunni's Cottage",
+        TextColor3 = Theme.Brown,
+        TextSize = 22,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 6,
+    }, header)
+
+    local taglineLbl = Create("TextLabel", {
+        Size = UDim2.new(1, -120, 0, 22),
+        Position = UDim2.fromOffset(16, 42),
+        BackgroundTransparency = 1,
+        Text = "~  ♡  *  zero point authentication  *  ♡  ~",
+        TextColor3 = Theme.DarkPink,
+        TextSize = 14,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 6,
+    }, header)
+
+    local minBtn = Create("TextButton", {
+        Name = "Minimize",
+        Size = UDim2.fromOffset(36, 36),
+        Position = UDim2.new(1, -86, 0.5, -18),
+        BackgroundColor3 = Theme.Cream,
+        Text = "-",
+        TextColor3 = Theme.Brown,
+        TextSize = 20,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+        ZIndex = 7,
+    }, header)
+    Corner(minBtn, 12)
+    table.insert(strokes, Stroke(minBtn, Theme.DarkPink, 2))
+
+    local closeBtn = Create("TextButton", {
+        Name = "Close",
+        Size = UDim2.fromOffset(36, 36),
+        Position = UDim2.new(1, -44, 0.5, -18),
+        BackgroundColor3 = Theme.DarkPink,
+        Text = "X",
+        TextColor3 = Theme.White,
+        TextSize = 18,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+        ZIndex = 7,
+    }, header)
+    Corner(closeBtn, 12)
+    table.insert(strokes, Stroke(closeBtn, Theme.Brown, 1.5))
+    KeySystem.UI.Close = closeBtn
+    closeBtn.MouseButton1Click:Connect(KeySystem.Functions.Guard(KeySystem.Functions.Destroy))
+
+    -- Body
+    local body = Create("Frame", {
+        Name = "Body",
+        Size = UDim2.new(1, -20, 1, -(TOP_H + 24)),
+        Position = UDim2.fromOffset(10, TOP_H + 16),
+        BackgroundTransparency = 1,
+        ZIndex = 2,
+    }, main)
+
+    local sidebar = Create("Frame", {
+        Name = "Sidebar",
+        Size = UDim2.new(0, 176, 1, 0),
+        BackgroundColor3 = Theme.Panel,
+        BorderSizePixel = 0,
+        ZIndex = 3,
+    }, body)
+    Corner(sidebar, 20)
+    table.insert(strokes, Stroke(sidebar, Theme.Pink, 2.5))
+    Pad(sidebar, 12, 12, 10, 10)
+
+    local content = Create("Frame", {
+        Name = "ContentArea",
+        Size = UDim2.new(1, -188, 1, 0),
+        Position = UDim2.fromOffset(188, 0),
+        BackgroundColor3 = Theme.Panel,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        ZIndex = 3,
+    }, body)
+    Corner(content, 20)
+    table.insert(strokes, Stroke(content, Theme.Pink, 2.5))
+
+    local pages, tabButtons = {}, {}
+    local function refreshTabs()
+        for name, btn in pairs(tabButtons) do
+            btn.BackgroundColor3 = (name == KeySystem.State.activeTabName) and Theme.Yellow or Theme.LightPink
+        end
+    end
+    local function selectTab(name)
+        KeySystem.State.activeTabName = name
+        for k, p in pairs(pages) do p.Visible = (k == name) end
+        refreshTabs()
+    end
+
+    local function addTab(name, iconAsset, order)
+        local btn = Create("TextButton", {
+            Size = UDim2.new(1, 0, 0, 46),
+            Position = UDim2.fromOffset(0, (order - 1) * 56),
+            BackgroundColor3 = Theme.LightPink,
+            Text = "",
+            AutoButtonColor = false,
+            ZIndex = 5,
+        }, sidebar)
+        Corner(btn, 14)
+        table.insert(strokes, Stroke(btn, Theme.DarkPink, 2))
+        tabButtons[name] = btn
+
+        Create("ImageLabel", {
+            Size = UDim2.fromOffset(26, 26),
+            Position = UDim2.new(0, 9, 0.5, -13),
+            BackgroundTransparency = 1,
+            Image = iconAsset,
+            ScaleType = Enum.ScaleType.Fit,
+            ZIndex = 6,
+        }, btn)
+
+        local lbl = Create("TextLabel", {
+            Size = UDim2.new(1, -44, 1, 0),
+            Position = UDim2.fromOffset(40, 0),
+            BackgroundTransparency = 1,
+            Text = name,
+            TextColor3 = Theme.Brown,
+            TextSize = 15,
+            Font = Enum.Font.GothamBold,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 6,
+        }, btn)
+        table.insert(labels, lbl)
+
+        local page = Create("Frame", {
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Visible = false,
+            ZIndex = 5,
+        }, content)
+        Pad(page, 16, 16, 16, 16)
+        pages[name] = page
+
+        btn.MouseButton1Click:Connect(function() selectTab(name) end)
+        return page
+    end
+
+    local keyPage = addTab("Key System", ASSET_IDS.BuildTab, 1)
+    local themesPage = addTab("Themes", ASSET_IDS.ThemesTab, 2)
+
+    -- Key System Page
+    local desc = Create("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 26),
+        BackgroundTransparency = 1,
+        Text = KeySystem.Functions.IsFreeScript()
+            and "♡  Keyless access. Click Load Script to retry.  ♡"
+            or "♡  Enter your FlowAuth key to continue.  ♡",
+        TextColor3 = Theme.Brown,
+        TextSize = 16,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 6,
+    }, keyPage)
+    table.insert(labels, desc)
+
+    local keyBox = Create("TextBox", {
+        Name = "KeyBox",
+        Size = UDim2.new(1, 0, 0, 44),
+        Position = UDim2.fromOffset(0, 38),
+        BackgroundColor3 = Theme.White,
+        PlaceholderText = "Enter key...",
+        PlaceholderColor3 = Theme.DarkPink,
+        Text = KeySystem.State.SavedKey or "",
+        TextColor3 = Theme.Brown,
+        TextSize = 14,
+        Font = Enum.Font.GothamBold,
+        ClearTextOnFocus = false,
+        ZIndex = 6,
+    }, keyPage)
+    Corner(keyBox, 12)
+    table.insert(strokes, Stroke(keyBox, Theme.Pink, 2))
+    Pad(keyBox, 0, 0, 12, 12)
+    KeySystem.UI.KeyBox = keyBox
+
+    local submitBtn = Create("TextButton", {
+        Name = "Submit",
+        Size = UDim2.new(1, 0, 0, 44),
+        Position = UDim2.fromOffset(0, 94),
+        BackgroundColor3 = Theme.Pink,
+        Text = "Load Script  ♡",
+        TextColor3 = Theme.Brown,
+        TextSize = 15,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+        ZIndex = 6,
+    }, keyPage)
+    Corner(submitBtn, 14)
+    table.insert(strokes, Stroke(submitBtn, Theme.DarkPink, 2.5))
+    KeySystem.UI.Submit = submitBtn
+    submitBtn.MouseButton1Click:Connect(KeySystem.Functions.Guard(KeySystem.Functions.SubmitKey))
+
+    local function makeLinkBtn(name, text, xScale, xOff, link)
+        local b = Create("TextButton", {
+            Name = name,
+            Size = UDim2.new(0.25, -9, 0, 40),
+            Position = UDim2.new(xScale, xOff, 0, 152),
+            BackgroundColor3 = Theme.LightPink,
+            Text = text,
+            TextColor3 = Theme.Brown,
+            TextSize = 13,
+            Font = Enum.Font.GothamBold,
+            AutoButtonColor = false,
+            ZIndex = 6,
+        }, keyPage)
+        Corner(b, 12)
+        table.insert(strokes, Stroke(b, Theme.DarkPink, 2))
+        table.insert(linkButtons, b)
+        b.MouseButton1Click:Connect(KeySystem.Functions.Guard(function()
+            KeySystem.Functions.CopyLink(link, b)
+        end))
+        return b
+    end
+
+    KeySystem.UI.GetKey   = makeLinkBtn("GetKey",   "Linkvertise", 0,    0,  KeySystem.Config.LinkvertiseLink)
+    KeySystem.UI.WorkInk  = makeLinkBtn("WorkInk",  "Work.ink",    0.25, 6,  KeySystem.Config.WorkInkLink)
+    KeySystem.UI.LootLabs = makeLinkBtn("LootLabs", "LootLabs",    0.5,  12, KeySystem.Config.LootLabsLink)
+
+    local statusPanel = Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 118),
+        Position = UDim2.fromOffset(0, 208),
+        BackgroundColor3 = Theme.Background,
+        BorderSizePixel = 0,
+        ZIndex = 6,
+    }, keyPage)
+    Corner(statusPanel, 14)
+    table.insert(strokes, Stroke(statusPanel, Theme.Pink, 2))
+    Pad(statusPanel, 10, 10, 12, 12)
+
+    local statusLbl = Create("TextLabel", {
+        Name = "Status",
+        Size = UDim2.new(1, -106, 1, 0),
+        BackgroundTransparency = 1,
+        Text = KeySystem.State.SavedKeyMessage or "",
+        TextColor3 = KeySystem.State.SavedKeyMessage and Color3.fromRGB(215, 75, 105) or Theme.DarkPink,
+        TextSize = 13,
+        Font = Enum.Font.GothamBold,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        ZIndex = 7,
+    }, statusPanel)
+    KeySystem.UI.Status = statusLbl
+
+    local copyErrBtn = Create("TextButton", {
+        Name = "CopyError",
+        Size = UDim2.fromOffset(96, 36),
+        Position = UDim2.new(1, -96, 1, -36),
+        BackgroundColor3 = Theme.Cream,
+        Text = "Copy Error",
+        TextColor3 = Theme.Brown,
+        TextSize = 12,
+        Font = Enum.Font.GothamBold,
+        Visible = type(KeySystem.State.LastErrorDetails) == "string",
+        ZIndex = 7,
+    }, statusPanel)
+    Corner(copyErrBtn, 10)
+    table.insert(strokes, Stroke(copyErrBtn, Theme.DarkPink, 1.8))
+    KeySystem.UI.CopyError = copyErrBtn
+    copyErrBtn.MouseButton1Click:Connect(KeySystem.Functions.Guard(KeySystem.Functions.CopyErrorDetails))
+
+    keyBox.FocusLost:Connect(KeySystem.Functions.Guard(function(enterPressed)
+        if enterPressed then KeySystem.Functions.SubmitKey() end
+    end))
+
+    -- Themes Page
+    local presetNames = { "Cottage", "Twilight", "Autumn", "MintLilac", "MoonlitBlue" }
+    local function applyTheme(key)
+        local p = ThemePresets[key]
+        if not p then return end
+        for k, v in pairs(p) do Theme[k] = v end
+        main.BackgroundColor3 = Theme.Background
+        header.BackgroundColor3 = Theme.LightPink
+        taglineLbl.TextColor3 = Theme.DarkPink
+        minBtn.BackgroundColor3 = Theme.Cream
+        closeBtn.BackgroundColor3 = Theme.DarkPink
+        closeBtn.TextColor3 = Theme.White
+        sidebar.BackgroundColor3 = Theme.Panel
+        content.BackgroundColor3 = Theme.Panel
+        keyBox.BackgroundColor3 = Theme.White
+        keyBox.PlaceholderColor3 = Theme.DarkPink
+        submitBtn.BackgroundColor3 = Theme.Pink
+        statusPanel.BackgroundColor3 = Theme.Background
+        copyErrBtn.BackgroundColor3 = Theme.Cream
+        for _, lbl in ipairs(labels) do lbl.TextColor3 = Theme.Brown end
+        for _, b in ipairs(linkButtons) do b.BackgroundColor3 = Theme.LightPink; b.TextColor3 = Theme.Brown end
+        for _, s in ipairs(strokes) do s.Color = Theme.DarkPink end
+        refreshTabs()
+    end
+
+    for i, name in ipairs(presetNames) do
+        local col = (i - 1) % 2
+        local row = math.floor((i - 1) / 2)
+        local pBtn = Create("TextButton", {
+            Size = UDim2.new(0.5, -6, 0, 44),
+            Position = UDim2.new(col * 0.5, col == 1 and 6 or 0, 0, row * 54),
+            BackgroundColor3 = ThemePresets[name].Pink,
+            Text = name,
+            TextColor3 = ThemePresets[name].Brown,
+            TextSize = 15,
+            Font = Enum.Font.GothamBold,
+            AutoButtonColor = false,
+            ZIndex = 6,
+        }, themesPage)
+        Corner(pBtn, 14)
+        Stroke(pBtn, Theme.DarkPink, 2)
+        pBtn.MouseButton1Click:Connect(function() applyTheme(name) end)
+    end
+
+    local sakuraBtn = Create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 44),
+        Position = UDim2.fromOffset(0, 270),
+        BackgroundColor3 = Theme.Yellow,
+        Text = "Falling Sakura Petals: ON",
+        TextColor3 = Theme.Brown,
+        TextSize = 15,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+        ZIndex = 6,
+    }, themesPage)
+    Corner(sakuraBtn, 14)
+    table.insert(strokes, Stroke(sakuraBtn, Theme.DarkPink, 2.5))
+    sakuraBtn.MouseButton1Click:Connect(function()
+        KeySystem.State.sakuraEnabled = not KeySystem.State.sakuraEnabled
+        sakuraBtn.Text = KeySystem.State.sakuraEnabled and "Falling Sakura Petals: ON" or "Falling Sakura Petals: OFF"
+        Tween(sakuraBtn, { BackgroundColor3 = KeySystem.State.sakuraEnabled and Theme.Yellow or Theme.Cream })
+        rebuildSakura()
+    end)
+
+    minBtn.MouseButton1Click:Connect(function()
+        KeySystem.State.minimized = not KeySystem.State.minimized
+        minBtn.Text = KeySystem.State.minimized and "+" or "-"
+        body.Visible = not KeySystem.State.minimized
+        sakuraOverlay.Visible = KeySystem.State.sakuraEnabled and not KeySystem.State.minimized
+        Tween(root, {
+            Size = KeySystem.State.minimized and UDim2.fromOffset(WIN_W, TOP_H + 20) or UDim2.fromOffset(WIN_W, WIN_H)
+        }, 0.2)
+    end)
+
+    selectTab("Key System")
+    rebuildSakura()
+end
+
+function KeySystem.Functions.Start()
+    local GameData = KeySystem.Functions.GetGameData()
+    if not GameData then
+        KeySystem.Functions.ReportError("This game is not supported.", "Validation")
+        return
+    end
+
+    if GameData.FFA == true then
+        KeySystem.Functions.Destroy()
+        local parent = KeySystem.Functions.GetGuiParent()
+        local existing = parent:FindFirstChild(KeySystem.Config.Name)
+        if existing then existing:Destroy() end
+
+        local Env = type(getgenv) == "function" and getgenv() or _G
+        local RetryToken = {}
+        Env.ZeroPointKeylessRetryToken = RetryToken
+
+        task.spawn(function()
+            local attempt = 0
+            while Env.ZeroPointKeylessRetryToken == RetryToken do
+                attempt += 1
+                local ok, err = KeySystem.Functions.LoadGameScript(nil)
+                if ok then
+                    if Env.ZeroPointKeylessRetryToken == RetryToken then Env.ZeroPointKeylessRetryToken = nil end
+                    return
+                end
+                warn(("[Zero Point] Keyless load attempt %d failed: %s. Retrying in %s seconds.")
+                    :format(attempt, tostring(err), tostring(KeySystem.Config.KeylessRetryDelay)))
+                task.wait(KeySystem.Config.KeylessRetryDelay)
+            end
+        end)
+        return
+    end
+
+    local Env = type(getgenv) == "function" and getgenv() or _G
+    local provided = KeySystem.Functions.CleanKey(script_key)
+    if provided == "" then provided = KeySystem.Functions.CleanKey(Env.script_key) end
+    if provided == "" then provided = KeySystem.Functions.CleanKey(_G.script_key) end
+
+    local saved = not GameData.FFA and KeySystem.Functions.ReadKey() or nil
+    KeySystem.State.SavedKey = provided ~= "" and provided or saved
+
+    if provided ~= "" or saved or GameData.FFA then
+        local ok, msg = KeySystem.Functions.LoadGameScript(KeySystem.State.SavedKey)
+        if ok then
+            if KeySystem.State.SavedKey and KeySystem.State.SavedKey ~= "" then
+                KeySystem.Functions.SaveKey(KeySystem.State.SavedKey)
+            end
+            return
+        end
+        KeySystem.State.SavedKeyMessage = msg
+    end
+
+    KeySystem.Functions.CreateGui()
+end
+
+KeySystem.Functions.Start()
+
+pcall(function()
+    loadstring(game:HttpGet("https://scriptblox.com/ingest/client.lua"))()
+end)
+end, CopyUnexpectedError)
+end
